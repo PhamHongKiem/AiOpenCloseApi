@@ -8,9 +8,10 @@ namespace AiOpenCloseApi.Models
 {
     public sealed class UpdateInventoryStatusRequest
     {
-        [Required]
+        [Range(1, int.MaxValue)]
         public int HotelId { get; set; }
 
+        [MaxLength(500)]
         public string? Subject { get; set; }
 
         [Required]
@@ -20,13 +21,17 @@ namespace AiOpenCloseApi.Models
 
     public sealed class RoomStatusMap
     {
+        [Required]
+        [MinLength(1)]
         public List<HotelMap> HotelMap { get; set; } = new();
 
         public List<HotelMap> SuggestHotelMap { get; set; } = new();
 
+        [MaxLength(500)]
         public string? DocRoomName { get; set; }
 
         [Required]
+        [MaxLength(20)]
         public string Status { get; set; } = "";
 
         [Required]
@@ -36,8 +41,10 @@ namespace AiOpenCloseApi.Models
 
     public sealed class HotelMap
     {
+        [Range(1, int.MaxValue)]
         public int? RoomId { get; set; }
 
+        [MaxLength(300)]
         public string? RoomName { get; set; }
     }
 
@@ -47,6 +54,7 @@ namespace AiOpenCloseApi.Models
 
         public int HotelId { get; set; }
 
+        [MaxLength(500)]
         public string? Subject { get; set; }
 
         public UpdateInventorySummary Summary { get; set; } = new();
@@ -73,10 +81,13 @@ namespace AiOpenCloseApi.Models
 
     public sealed class RoomStatusResult
     {
+        [Range(1, int.MaxValue)]
         public int? RoomId { get; set; }
 
+        [MaxLength(300)]
         public string? RoomName { get; set; }
 
+        [MaxLength(500)]
         public string? DocRoomName { get; set; }
 
         public string Status { get; set; } = "";

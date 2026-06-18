@@ -3,22 +3,25 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
+using AiOpenCloseApi.Data;
 using AiOpenCloseApi.Models;
+using AiOpenCloseApi.Options;
 using System.Text.Json;
 
 namespace AiOpenCloseApi.Services
 {
-    public sealed class AiOpenCloseService
+    public sealed class AiOpenCloseService : IAiOpenCloseService
     {
-        private readonly IConfiguration _configuration;
-        private readonly string _connectionString;
+        private readonly SqlConnectionFactory _connectionFactory;
+        private readonly AiOpenCloseOptions _options;
 
-        public AiOpenCloseService(IConfiguration configuration)
+        public AiOpenCloseService(
+            SqlConnectionFactory connectionFactory,
+            IOptions<AiOpenCloseOptions> options)
         {
-            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-
-            _connectionString = _configuration.GetConnectionString("VC")
-                ?? throw new InvalidOperationException("ConnectionStrings:VC is missing.");
+            _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+            _options = options.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         public async Task<UpdateInventoryStatusResponse> ApplyAsync(
@@ -55,7 +58,7 @@ namespace AiOpenCloseApi.Services
                 return response;
             }
 
-            await using var conn = new SqlConnection(_connectionString);
+            await using var conn = _connectionFactory.CreateConnection();
 
             try
             {
@@ -139,13 +142,13 @@ namespace AiOpenCloseApi.Services
 
             try
             {
-                var companyXid = _configuration.GetValue("AiOpenClose:DefaultCompanyXid", 2);
-                var apiUserXid = _configuration.GetValue("AiOpenClose:ApiUserXid", 1301);
-                var apiUserName = _configuration["AiOpenClose:ApiUserName"] ?? "api.ai-open-close";
-                var sourceType = _configuration["AiOpenClose:SourceType"] ?? "API";
-                var sourceRef = _configuration["AiOpenClose:SourceRef"] ?? "AI_OPEN_CLOSE";
-                var bookingAcross = _configuration["AiOpenClose:DefaultBookingAcross"] ?? "N";
-                var validOn = _configuration["AiOpenClose:DefaultValidOn"] ?? "YYYYYYY";
+                var companyXid = _options.DefaultCompanyXid;
+                var apiUserXid = _options.ApiUserXid;
+                var apiUserName = _options.ApiUserName;
+                var sourceType = _options.SourceType;
+                var sourceRef = _options.SourceRef;
+                var bookingAcross = _options.DefaultBookingAcross;
+                var validOn = _options.DefaultValidOn;
 
                 foreach (var op in operationBuild.FinalOperations.OrderBy(x => x.Sequence))
                 {
@@ -935,7 +938,7 @@ VALUES
 
         private string ResolveReason(string? itemReason, string? subject)
         {
-            var defaultReason = _configuration["AiOpenClose:DefaultReason"] ?? "BOD";
+            var defaultReason = _options.DefaultReason;
 
             var reason = !string.IsNullOrWhiteSpace(itemReason)
                 ? itemReason.Trim()
